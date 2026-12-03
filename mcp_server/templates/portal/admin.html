@@ -1,0 +1,10 @@
+{% extends "portal/base.html" %}{% block title %}Admin{% endblock %}
+{% block body %}<nav><h1>Accounts</h1><a href="{{ url_for('portal.home') }}">← My MCP key</a></nav>
+<div class="card"><table><tr><th>Email</th><th>Role</th><th>Status</th><th></th></tr>
+{% for u in users %}<tr><td>{{ u.email }}</td><td>{{ 'admin' if u.is_admin else 'user' }}</td>
+<td>{{ 'approved' if u.approved else 'PENDING' }}</td><td>
+{% if not u.approved %}<form method="post" action="{{ url_for('portal.approve', uid=u.id) }}" style="display:inline">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}"><button>Approve</button></form>{% endif %}
+{% if u.id != me.id %}<form method="post" action="{{ url_for('portal.remove', uid=u.id) }}" style="display:inline" onsubmit="return confirm('Remove this account and its keys?')">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="danger">Remove</button></form>{% endif %}</td></tr>{% endfor %}
+</table></div>{% endblock %}

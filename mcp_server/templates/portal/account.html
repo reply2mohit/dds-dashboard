@@ -1,0 +1,58 @@
+{% extends "portal/base.html" %}{% block title %}My MCP key{% endblock %}
+{% block body %}
+{% set K = new_key or '<YOUR_KEY>' %}
+<nav><h1>DDS MCP access</h1><span>{{ user.email }}
+{% if user.is_admin %} · <a href="{{ url_for('portal.admin') }}">Admin</a>{% endif %}
+<form method="post" action="{{ url_for('portal.logout') }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token() }}"> · <button class="link">Log out</button></form></span></nav>
+
+{% if new_key %}<div class="card key"><h2>Your new key</h2>
+<p><strong>Copy it now. It will not be shown again.</strong></p>
+<pre id="newkey">{{ new_key }}</pre><button class="copy" data-copy="newkey">Copy key</button></div>{% endif %}
+
+<div class="card"><h2>MCP server URL</h2><pre id="mcpurl">{{ mcp_url }}</pre><button class="copy" data-copy="mcpurl">Copy URL</button>
+{% if url_is_default %}<p class="muted">Admin: set <code>MCP_PUBLIC_URL</code> to the public address of the MCP service so this shows the right URL.</p>{% endif %}
+<p class="muted">Authentication: send the header <code>Authorization: Bearer &lt;your key&gt;</code> with every request.</p></div>
+
+<div class="card"><h2>Create a key</h2>
+<form method="post" action="{{ url_for('portal.create_key') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<input type="text" name="name" placeholder="Name, e.g. laptop or claude-code" maxlength="100"><button>Generate key</button></form></div>
+
+<div class="card"><h2>Your keys</h2>
+{% if keys %}<table><tr><th>Name</th><th>Key</th><th>Created</th><th>Last used</th><th></th></tr>
+{% for k in keys %}<tr><td>{{ k.name }}</td><td><code>{{ k.prefix }}…</code></td>
+<td>{{ k.created_at.strftime('%Y-%m-%d') }}</td><td>{{ k.last_used_at.strftime('%Y-%m-%d %H:%M') if k.last_used_at else 'never' }}</td>
+<td>{% if k.revoked_at %}revoked{% else %}<form method="post" action="{{ url_for('portal.revoke_key', key_id=k.id) }}" onsubmit="return confirm('Revoke this key? Anything using it stops working.')">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="danger">Revoke</button></form>{% endif %}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No keys yet.</p>{% endif %}</div>
+
+<div class="card"><h2>How to connect</h2>
+<p class="muted">Replace <code>&lt;YOUR_KEY&gt;</code> with your key{% if new_key %} (already filled in below){% endif %}.</p>
+<details open><summary>Claude Code</summary><pre id="g1">claude mcp add --transport http dds-dashboard {{ mcp_url }} --header "Authorization: Bearer {{ K }}"</pre><button class="copy" data-copy="g1">Copy</button></details>
+<details><summary>Claude Desktop (claude_desktop_config.json)</summary>
+<pre id="g2">{
+  "mcpServers": {
+    "dds-dashboard": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "{{ mcp_url }}", "--header", "Authorization:${AUTH_HEADER}"],
+      "env": { "AUTH_HEADER": "Bearer {{ K }}" }
+    }
+  }
+}</pre><button class="copy" data-copy="g2">Copy</button>
+<p class="muted">Needs Node.js. Restart Claude Desktop after saving.</p></details>
+<details><summary>Cursor, Windsurf and other clients that take a URL + headers</summary>
+<pre id="g3">{
+  "mcpServers": {
+    "dds-dashboard": {
+      "url": "{{ mcp_url }}",
+      "headers": { "Authorization": "Bearer {{ K }}" }
+    }
+  }
+}</pre><button class="copy" data-copy="g3">Copy</button></details>
+<details><summary>Test with curl</summary>
+<pre id="g4">curl -i -X POST {{ mcp_url }} \
+  -H "Authorization: Bearer {{ K }}" \
+  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'</pre>
+<button class="copy" data-copy="g4">Copy</button><p class="muted">A 200 means the key works; 401 means the key is wrong or revoked.</p></details>
+<p class="muted">This key can read and change dashboard data and send the report email. Keep it secret and revoke it if it leaks.</p></div>
+{% endblock %}
