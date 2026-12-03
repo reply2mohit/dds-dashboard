@@ -1,0 +1,8 @@
+{% extends "portal/base.html" %}{% block title %}Sign up{% endblock %}
+{% block body %}<div class="card" style="max-width:420px;margin:auto"><h1>Create account</h1>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<label>Email<input type="email" name="email" required autofocus></label>
+<label>Password (min {{ min_password }} characters)<input type="password" name="password" required minlength="{{ min_password }}"></label>
+<button>Sign up</button></form>
+<p class="muted">New accounts must be approved by an admin before they can log in.
+Already registered? <a href="{{ url_for('portal.login') }}">Log in</a></p></div>{% endblock %}

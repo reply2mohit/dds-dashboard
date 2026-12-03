@@ -4,6 +4,14 @@ from data_fetcher import fetch_and_process, load_cache
 
 app = Flask(__name__)
 
+# Account portal (/account): sign-up, login and MCP key management. Optional, so the
+# dashboard still starts if its extra dependencies (sqlalchemy) are missing.
+try:
+    from mcp_server.portal import bp as mcp_portal
+    app.register_blueprint(mcp_portal)
+except Exception as e:
+    print(f"[app] MCP account portal disabled: {e}", flush=True)
+
 @app.route("/")
 def index():
     data = load_cache()

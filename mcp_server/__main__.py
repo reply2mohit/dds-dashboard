@@ -21,7 +21,7 @@ class BearerAuth:
         if scope["type"] == "http":
             headers = {k.lower(): v for k, v in scope["headers"]}
             auth = headers.get(b"authorization", b"").decode()
-            if not (auth.lower().startswith("bearer ") and tokens.verify(auth[7:])):
+            if not (auth.lower().startswith("bearer ") and tokens.verify(auth[7:]) is not None):
                 body = b'{"error":"unauthorized"}'
                 await send({"type": "http.response.start", "status": 401,
                             "headers": [(b"content-type", b"application/json"),
@@ -43,9 +43,9 @@ def main() -> int:
 
     if args.transport == "stdio":
         # No HTTP headers over stdio, so the token comes from the environment, checked once at startup.
-        if not tokens.verify(os.environ.get("DDS_MCP_TOKEN", "")):
+        if tokens.verify(os.environ.get("DDS_MCP_TOKEN", "")) is None:
             print("DDS MCP: missing or invalid DDS_MCP_TOKEN. "
-                  "Create one with: python -m mcp_server.tokens create", file=sys.stderr)
+                  "Create a key in the web portal (/account) or with: python -m mcp_server.tokens create --email you@x.com", file=sys.stderr)
             return 1
         mcp.run(transport="stdio")
     else:

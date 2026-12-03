@@ -4,3 +4,5 @@ requests
 schedule
 reportlab
 matplotlib
+sqlalchemy
+psycopg2-binary
